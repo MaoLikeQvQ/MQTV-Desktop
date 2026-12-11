@@ -25,6 +25,10 @@ pub(super) async fn api(
     path: &str,
     body: Option<Value>,
 ) -> Result<Value, String> {
+    #[cfg(test)]
+    if let Some(result) = crate::playback_replay_tests::request(path, &body) {
+        return result;
+    }
     let mut stored = store.load()?;
     let active_cookie = stored.cookie.clone();
     let url = format!("https://pc-api.uc.cn/1/clouddrive/{path}");

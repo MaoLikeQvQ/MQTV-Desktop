@@ -45,6 +45,9 @@ pub(crate) async fn player_window_open(
     }
     // Windows WebView2 创建不能运行在同步 IPC/UI 线程；串行阻塞任务负责创建和复用。
     let _opening = OPEN_LOCK.lock().await;
+    // 先取消旧请求并等待旧转存清理，再建立新代际，防止迟到的关窗清理影响新影片。
+    stop_requests();
+    crate::features::netdisk_cleanup::cleanup(None).await;
     let handle = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let mut state = STATE.lock().map_err(|_| "播放窗口状态异常")?;
@@ -110,6 +113,15 @@ pub(crate) fn stop_requests() {
     crate::features::scripts::media::stop();
     mqtv_netdisk::quark::shutdown();
     mqtv_netdisk::uc::shutdown();
+}
+
+/// 关窗后继续清理已记录的网盘转存；代际检查由提供商在授权锁内执行。
+pub(crate) fn schedule_cleanup() {
+    if let Some(revision) = crate::request_scope::revision() {
+        tauri::async_runtime::spawn(async move {
+            crate::features::netdisk_cleanup::cleanup(Some(revision)).await;
+        });
+    }
 }
 
 pub(crate) fn destroyed() {

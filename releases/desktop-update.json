@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "packageName": "com.maolike.mqtv.desktop",
+  "versionCode": 104,
+  "versionName": "1.0.4",
+  "notes": "新增夸克与 UC 转存文件自动静默清理；清理后重播重新转存并获取播放地址。桌面版本更新改用 GitHub Releases。",
+  "packages": [
+    {
+      "platform": "macos",
+      "arch": "arm64",
+      "downloadUrl": "https://github.com/MaoLikeQvQ/MQTV-Desktop/releases/download/v1.0.4/MQTV-Desktop_1.0.4_macos_arm64.dmg",
+      "minOsVersion": "11.0"
+    },
+    {
+      "platform": "windows",
+      "arch": "x64",
+      "downloadUrl": "https://github.com/MaoLikeQvQ/MQTV-Desktop/releases/download/v1.0.4/MQTV-Desktop_1.0.4_windows_x64-setup.exe"
+    }
+  ]
+}

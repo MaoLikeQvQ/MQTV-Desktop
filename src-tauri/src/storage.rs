@@ -571,7 +571,7 @@ fn acknowledge_exit(app: &tauri::AppHandle, label: &str) {
         false
     };
     if complete {
-        app.exit(0);
+        finish_exit(app);
     }
 }
 
@@ -586,7 +586,22 @@ pub(crate) fn storage_exit_cancel(app: tauri::AppHandle) -> Result<(), String> {
 /// 前端已完成保存或用户明确放弃后退出；显式退出码绕过二次保存请求。
 #[tauri::command]
 pub(crate) fn storage_exit(app: tauri::AppHandle) {
-    app.exit(0);
+    finish_exit(&app);
+}
+
+/// 普通数据保存完成后等待网盘删除；明确退出码只在清理结束后发出，避免任务随进程丢失。
+pub(crate) fn finish_exit(app: &tauri::AppHandle) {
+    static EXIT_CLEANUP_STARTED: std::sync::atomic::AtomicBool =
+        std::sync::atomic::AtomicBool::new(false);
+    if EXIT_CLEANUP_STARTED.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    crate::player_window::stop_requests();
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        crate::features::netdisk_cleanup::cleanup(None).await;
+        app.exit(0);
+    });
 }
 
 /// 将 SQLite 锁等待和文件读写放到阻塞线程，不占用窗口事件线程。

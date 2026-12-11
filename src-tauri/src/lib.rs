@@ -95,12 +95,19 @@ pub fn run() {
                     eprintln!("无法通知窗口保存本地数据，请通过关闭窗口重试退出");
                 }
             }
+            tauri::RunEvent::ExitRequested {
+                api, code: None, ..
+            } => {
+                api.prevent_exit();
+                storage::finish_exit(app);
+            }
             tauri::RunEvent::WindowEvent {
                 ref label,
                 event: tauri::WindowEvent::CloseRequested { .. },
                 ..
             } if label == "player" => {
                 player_window::stop_requests();
+                player_window::schedule_cleanup();
             }
             tauri::RunEvent::WindowEvent {
                 label,
@@ -109,6 +116,7 @@ pub fn run() {
             } => {
                 if label == "player" {
                     player_window::destroyed();
+                    player_window::schedule_cleanup();
                 }
                 storage::window_destroyed(app, &label);
             }

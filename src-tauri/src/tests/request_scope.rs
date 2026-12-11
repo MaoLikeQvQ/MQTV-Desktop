@@ -85,13 +85,22 @@ async fn cancelling_a_slow_http_request_closes_the_actual_local_connection() {
 #[tokio::test]
 async fn new_window_generation_cannot_revive_a_cancelled_request() {
     start(1).unwrap();
+    assert_eq!(revision(), Some(1));
+    assert!(!closed(1));
     let first = PLAYER.lock().unwrap().clone().unwrap().1;
     cancel();
-    start(1).unwrap();
+    assert!(closed(1));
+    start(2).unwrap();
+    assert!(
+        !closed(1),
+        "old close cleanup must not delete new playback files"
+    );
+    assert!(!closed(2));
     let next = PLAYER.lock().unwrap().clone().unwrap().1;
     assert!(first.is_cancelled());
     assert!(!next.is_cancelled());
     assert!(cancellable(Some(first), async { Ok(()) }).await.is_err());
     assert!(cancellable(Some(next), async { Ok(()) }).await.is_ok());
     cancel();
+    assert!(closed(2));
 }

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BACKEND_URL, DEFAULT_RESOURCE_URL, DOUBAN_URL } from '@/config/services';
+import { BACKEND_URL, DEFAULT_RESOURCE_URL, DOUBAN_URL, DESKTOP_UPDATE_URL } from '@/config/services';
+import published from '../../../releases/desktop-update.json';
 import { requestJson } from '@/utils/request';
 import { fetchImageBytes } from '@/api/images';
 import { buildRequestUrl, serviceOrigin } from '@/utils/url';
@@ -165,9 +166,11 @@ describe('business requests and cache integration', () => {
     expect(new URL(invoke.mock.calls[0][1].url).searchParams.get('page_start')).toBe('60');
   });
   it('validates update responses through the business API', async () => {
-    invoke.mockResolvedValue({ updateAvailable: false });
-    expect(await checkAppUpdate({ platform: 'macos', arch: 'arm64', osVersion: '26.0', packageName: 'com.maolike.mqtv.desktop', versionCode: 1, versionName: '0.1.0' })).toEqual({ updateAvailable: false });
-    expect(new URL(invoke.mock.calls[0][1].url).origin).toBe(BACKEND_URL);
+    invoke.mockResolvedValue(published);
+    const info = { platform: 'macos' as const, arch: 'arm64' as const, osVersion: '26.0', packageName: 'com.maolike.mqtv.desktop', versionCode: 103, versionName: '1.0.3' };
+    expect(await checkAppUpdate(info)).toMatchObject({ updateAvailable: true, versionName: '1.0.4', downloadUrl: published.packages[0].downloadUrl });
+    expect(invoke.mock.calls[0][1].url).toBe(DESKTOP_UPDATE_URL);
+    expect(await checkAppUpdate({ ...info, versionCode: 104, versionName: '1.0.4' })).toEqual({ updateAvailable: false });
   });
   it('preserves native cover routing and image bytes', async () => {
     invoke.mockResolvedValue([1, 2, 3]);

@@ -17,6 +17,7 @@ impl CredentialStore for Store {
 }
 #[test]
 fn share_cache_reuses_token_and_isolates_file_credentials() {
+    let _serial = crate::playback_replay_tests::CACHE_LOCK.lock().unwrap();
     let share = "https://drive.uc.cn/s/test123";
     SESSIONS.lock().unwrap().push(ShareSession {
         account: "cache-test".into(),

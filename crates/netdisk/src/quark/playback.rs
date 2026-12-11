@@ -72,6 +72,13 @@ pub async fn quark_play(
     let mut settings = store.load()?;
     let id = share_id(&share)?;
     let key = format!("{}:{id}:{fid}", settings.id);
+    // 新选集开始前停止旧媒体连接，只清理当前文件以外的已记录转存。
+    super::proxy::stop();
+    // 自动清理失败时保留映射并继续准备播放，不向界面返回清理错误。
+    if cleanup_saved(store, Some(&key)).await.is_err() {
+        eprintln!("夸克转存文件清理未完成，记录已保留，后续清理时再次尝试");
+    }
+    settings = store.load()?;
     let saved_fid = if let Some(saved) = settings.saved.get(&key) {
         saved.clone()
     } else {
@@ -164,4 +171,32 @@ pub async fn quark_play(
     let latest = store.load()?;
     let url = media_proxy(target.into(), latest.cookie).await?;
     Ok(json!({"url":url}))
+}
+
+/// 删除当前账号的已记录转存文件；保留指定选集，成功后合并移除映射并保留最新 Cookie。
+/// 调用方必须持有共享授权锁，不刷新或切换账号，不删除 MQTV 目录或未知文件。
+pub async fn cleanup_saved(store: &dyn CredentialStore, keep: Option<&str>) -> Result<(), String> {
+    let account = store.load()?;
+    tokio::time::timeout(
+        std::time::Duration::from_secs(30),
+        crate::cleanup::delete_saved(
+            &account.id,
+            &account.saved,
+            keep,
+            "pr=ucpro&fr=pc&uc_param_str=",
+            |path, body| async move { api(store, &path, body).await },
+            |removed| {
+                let mut latest = store.load()?;
+                if latest.id != account.id {
+                    return Err("清理期间账号已变化，转存记录已保留".into());
+                }
+                latest
+                    .saved
+                    .retain(|key, fid| removed.get(key) != Some(fid));
+                store.save(&latest)
+            },
+        ),
+    )
+    .await
+    .map_err(|_| "网盘转存清理超时，记录已保留".to_string())?
 }

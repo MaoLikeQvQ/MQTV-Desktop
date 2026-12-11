@@ -46,6 +46,19 @@ pub(crate) fn cancel() {
     }
 }
 
+/// 捕获关窗时的代际；清理任务只允许操作仍处于取消状态的同一代际。
+pub(crate) fn revision() -> Option<u64> {
+    PLAYER.lock().ok()?.as_ref().map(|(revision, _)| *revision)
+}
+
+pub(crate) fn closed(revision: u64) -> bool {
+    PLAYER.lock().ok().is_some_and(|player| {
+        player
+            .as_ref()
+            .is_some_and(|(current, signal)| *current == revision && signal.is_cancelled())
+    })
+}
+
 /// 脚本进入阻塞线程前显式捕获当前调用信号，避免依赖全局取消代际。
 pub(crate) fn current() -> Option<Signal> {
     CURRENT.try_with(Clone::clone).ok()

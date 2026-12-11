@@ -25,6 +25,10 @@ pub(super) async fn api(
     path: &str,
     body: Option<Value>,
 ) -> Result<Value, String> {
+    #[cfg(test)]
+    if let Some(result) = crate::playback_replay_tests::request(path, &body) {
+        return result;
+    }
     let mut stored = store.load()?;
     let active_cookie = stored.cookie.clone();
     let url = format!("https://drive-pc.quark.cn/1/clouddrive/{path}");
@@ -77,7 +81,11 @@ pub fn decode_api_response(status: u16, path: &str, data: Option<Value>) -> Resu
         return Err("AUTH_INVALID".into());
     }
     if path.starts_with("share/") {
-        let code = data.as_ref().and_then(|value| value["code"].as_i64().or_else(|| value["code"].as_str().and_then(|code| code.parse().ok())));
+        let code = data.as_ref().and_then(|value| {
+            value["code"]
+                .as_i64()
+                .or_else(|| value["code"].as_str().and_then(|code| code.parse().ok()))
+        });
         let reason = match code {
             Some(41004) => Some("分享中的文件已删除或不存在"),
             Some(41006) => Some("分享不存在或已失效"),
