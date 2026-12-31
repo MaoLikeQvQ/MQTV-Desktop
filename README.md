@@ -6,9 +6,9 @@
 晴雨影视是一款桌面端第三方资源聚合播放器，提供影片发现、资源搜索、选集播放和观看记录。具体播放资源及订阅地址需由用户自行提供，并确保拥有相应的访问和使用权限。
 
 <p align="center">
-  <a href="https://github.com/MaoLikeQvQ/MQTV">Web 版</a>（<a href="https://github.com/MaoLikeQvQ/MQTV#快速部署">快速部署</a>） ·
-  <strong>PC 桌面版</strong>（<a href="https://github.com/MaoLikeQvQ/MQTV-Desktop/releases/latest">Windows / macOS 下载</a>） ·
-  <a href="https://github.com/MaoLikeQvQ/MQTV-APP">Android 版</a>（<a href="https://github.com/MaoLikeQvQ/MQTV-APP#下载安装">手机 / 平板 / 电视下载</a>）
+  <a href="https://github.com/MaoLikeQvQ/MQTV">Web 版</a> ·
+  <strong>PC 桌面版</strong> ·
+  <a href="https://github.com/MaoLikeQvQ/MQTV-APP">Android 版</a>
 </p>
 
 [界面预览](#界面预览) · [开始使用](#开始使用) · [兼容与配置](#兼容与配置) · [免责声明](#免责声明) · [致谢](#致谢) · [开发文档](docs/development.md)
